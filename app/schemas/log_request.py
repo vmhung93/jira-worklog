@@ -1,5 +1,6 @@
 # Define the data structure for the incoming request
 from datetime import date, timedelta
+
 from pydantic import BaseModel, EmailStr, HttpUrl, field_validator
 from pydantic_core.core_schema import ValidationInfo
 
@@ -25,8 +26,8 @@ class LogRequest(BaseModel):
                 raise ValueError("End date must be after or the same as Start date")
 
             date_diff = value - start_date
-            if date_diff > timedelta(days=31):
+            if date_diff > timedelta(days=45):
                 raise ValueError(
-                    "Start date and End date must be no more than one month apart"
+                    "End date must be no more than 45 days after Start date"
                 )
         return value

@@ -75,13 +75,15 @@ curl -X POST http://localhost:8000/api/logged-time \
 
 - **`app/schemas/log_request.py`** - `LogRequest` Pydantic model:
   - Fields: `jira_domain`, `email`, `api_token`, `start_date`, `end_date`
-  - Validates: end_date >= start_date, range <= 31 days, `jira_domain` trailing slash stripped
+  - Validates: end_date >= start_date, range <= 45 days, `jira_domain` trailing slash stripped
 
 ### Frontend
 
 - **`static/index.html`** - Single-page app with:
-  - LocalStorage for credentials (30-day expiry) and start date
+  - LocalStorage for credentials (90-day expiry) and start date
   - Dashboard with utilization metrics vs 8h/day target
+  - Client-side ticket filter: filters the fetched worklog rows by issue key (full key or number substring, case-insensitive), shows a live sum of matched hours; no backend involvement
+  - Filter input and matched-hours box are rebuilt as skeleton-loading placeholders during sync (`fetchLogs()`), same treatment as the metrics/results panels, and are hidden entirely if the sync fails
   - API URL: `https://jira-worklog-api.onrender.com/api` (hardcoded)
 
 ## Environment Variables
@@ -96,7 +98,7 @@ API_TOKEN=your-api-token
 ## Key Design Decisions
 
 1. **No backend database** - Frontend stores credentials in browser localStorage
-2. **Date range limit** - Max 31 days enforced by Pydantic validator
+2. **Date range limit** - Max 45 days enforced by Pydantic validator
 3. **Jira API** - Uses JQL `worklogAuthor = currentUser() AND worklogDate >= "{start}" AND worklogDate <= "{end}"`
 4. **Async HTTP client** - All `JiraService` methods use `httpx.AsyncClient` so the event loop is never blocked
 5. **HttpUrl normalization** - `jira_domain` is validated then cast to `str` with trailing slash stripped (Pydantic v2 `HttpUrl` always appends one)

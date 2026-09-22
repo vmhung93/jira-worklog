@@ -1,14 +1,14 @@
 # Jira Worklog Extractor
 
 ## Overview
-This script retrieves and displays the time logged in Jira within a specified date range. It fetches issues assigned to the current user, extracts worklogs, and calculates the total time spent on tasks.
+Jira Worklog Extractor is a FastAPI web application that retrieves and displays the time logged in Jira within a specified date range. It fetches issues assigned to the current user, extracts worklogs, and displays them in a browser-based dashboard for tracking utilization.
 
 ## Features
-- Fetches Jira issues within the given date range.
+- Fetches Jira issues within the given date range (max 45 days apart).
 - Extracts and filters worklogs for the current user.
-- Calculates and displays logged time in hours.
-- Provides a detailed breakdown of time spent per issue.
-- Displays a summary of total logged hours.
+- Calculates and displays logged time in hours, with a per-day breakdown.
+- Filter results by ticket number (full key or number only) directly in the dashboard, with a live sum of matching logged hours.
+- Displays a summary of total logged hours and utilization against an 8h/day target.
 
 ## Prerequisites
 Before running the script, ensure you have:
@@ -28,10 +28,11 @@ Before running the script, ensure you have:
    uv add <package-name>
    ```
 
-3. To run the script within the managed environment:
+3. Run the API server within the managed environment:
    ```sh
-   uv run python main.py
+   uv run python -m app.main
    ```
+   Then open `static/index.html` in a browser, or serve it, and connect it to the running API to use the dashboard.
 
 ## Docker Build and Push
 To build the Docker image for this application and push it to Docker Hub, follow these steps:

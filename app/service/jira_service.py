@@ -1,6 +1,7 @@
 from functools import lru_cache
-from fastapi import HTTPException
+
 import httpx
+from fastapi import HTTPException
 
 
 class JiraService:

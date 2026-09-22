@@ -135,6 +135,9 @@
             </header>
 
             <div id="metrics" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10"></div>
+
+            <div id="filterControls" class="flex items-center gap-4 mb-6"></div>
+
             <div id="results" class="space-y-8"></div>
         </div>
     </main>
@@ -144,13 +147,15 @@
         const START_DATE_KEY = 'jira_start_date';
         const API_URL = 'https://jira-worklog-api.onrender.com/api';
 
+        let currentData = null;
+
         document.addEventListener('DOMContentLoaded', () => {
             // 1. Initialize dates first so inputs have values before fetchLogs runs
             setInitialDates();
 
             // 2. Then check credentials (which triggers fetchLogs)
             checkCredentials();
-            
+
             // 3. Save start date to local storage whenever it changes
             document.getElementById('startDate').addEventListener('change', (e) => {
                 localStorage.setItem(START_DATE_KEY, e.target.value);
@@ -208,7 +213,7 @@
                 jira_domain: domain,
                 email: email,
                 api_token: token,
-                expiry: Date.now() + 30 * 24 * 60 * 60 * 1000
+                expiry: Date.now() + 90 * 24 * 60 * 60 * 1000
             };
             localStorage.setItem(CREDENTIALS_KEY, JSON.stringify(credentials));
             checkCredentials();
@@ -217,9 +222,14 @@
         async function fetchLogs() {
             const resultsDiv = document.getElementById('results');
             const metricsDiv = document.getElementById('metrics');
+            const filterControls = document.getElementById('filterControls');
 
             resultsDiv.innerHTML = '<div class="w-full h-96 skeleton rounded-3xl"></div>';
             metricsDiv.innerHTML = Array(4).fill('<div class="h-28 skeleton rounded-2xl"></div>').join('');
+            filterControls.innerHTML = `
+                <div class="flex-1 h-12 skeleton rounded-xl"></div>
+                <div class="w-40 h-12 skeleton rounded-xl"></div>
+            `;
 
             const credentials = JSON.parse(localStorage.getItem(CREDENTIALS_KEY));
             const startDate = document.getElementById('startDate').value;
@@ -253,6 +263,8 @@
                     throw new Error(errorMsg);
                 }
 
+                currentData = { data, startDate, endDate };
+                renderFilterControls();
                 displayDashboard(data, startDate, endDate);
 
             } catch (err) {
@@ -262,6 +274,7 @@
                     : "An unexpected error occurred. Please check your connection and try again.";
 
                 metricsDiv.innerHTML = ''; // Clear skeletons
+                filterControls.innerHTML = ''; // Hide filter, nothing to filter on a failed sync
                 resultsDiv.innerHTML = `
                     <div class="bg-red-50 text-red-700 p-8 rounded-3xl border border-red-100 text-center shadow-sm">
                         <p class="font-bold text-lg mb-1">Sync Failed</p>
@@ -272,6 +285,18 @@
                     </div>
                 `;
             }
+        }
+
+        function renderFilterControls() {
+            const filterControls = document.getElementById('filterControls');
+            filterControls.innerHTML = `
+                <input id="ticketFilter" type="text" placeholder="Filter by ticket number (e.g. 123 or PROJ-123)"
+                    class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all" />
+                <div id="filteredSumBox" class="bg-white border border-slate-200 rounded-xl px-5 py-3 text-sm font-bold text-slate-600 whitespace-nowrap w-40 text-center">
+                    Hours: <span id="filteredSum" class="text-blue-600">0h</span>
+                </div>
+            `;
+            document.getElementById('ticketFilter').addEventListener('input', applyFilter);
         }
 
         function getWorkingDays(start, end) {
@@ -299,12 +324,27 @@
                 ${createMetricCard('Working Days', workingDays, 'slate')}
             `;
 
+            renderResults(logged_time_details, document.getElementById('ticketFilter').value);
+        }
+
+        function renderResults(logged_time_details, filterText) {
+            const credentials = JSON.parse(localStorage.getItem(CREDENTIALS_KEY));
             const resultsDiv = document.getElementById('results');
             resultsDiv.innerHTML = '';
 
+            const normalizedFilter = (filterText || '').trim().toLowerCase();
+            let filteredSum = 0;
+
             Object.keys(logged_time_details).sort().reverse().forEach(date => {
                 const dayData = logged_time_details[date];
-                const hours = (dayData.time_spent_seconds / 3600).toFixed(2);
+                const rows = normalizedFilter
+                    ? dayData.details.filter(log => log.issue.toLowerCase().includes(normalizedFilter))
+                    : dayData.details;
+
+                if (rows.length === 0) return;
+
+                const hours = rows.reduce((sum, log) => sum + log.time_spent_hours, 0);
+                filteredSum += hours;
                 const isUnder = hours < 8;
 
                 const dayCard = document.createElement('div');
@@ -313,7 +353,7 @@
                     <div class="px-8 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                         <h3 class="font-extrabold text-slate-800 text-lg">${date}</h3>
                         <span class="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest ${isUnder ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}">
-                            ${hours} Hours ${isUnder ? '⚠️' : '✓'}
+                            ${hours.toFixed(2)} Hours ${isUnder ? '⚠️' : '✓'}
                         </span>
                     </div>
                     <div class="overflow-x-auto">
@@ -327,7 +367,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-50">
-                                ${dayData.details.map(log => `
+                                ${rows.map(log => `
                                     <tr class="hover:bg-blue-50/30 transition-colors group">
                                         <td class="px-8 py-4 text-slate-400 font-medium whitespace-nowrap">
                                             ${log.start_time} – ${log.end_time}
@@ -348,6 +388,14 @@
                 `;
                 resultsDiv.appendChild(dayCard);
             });
+
+            document.getElementById('filteredSum').textContent = `${filteredSum.toFixed(1)}h`;
+        }
+
+        function applyFilter() {
+            if (!currentData) return;
+            const filterText = document.getElementById('ticketFilter').value;
+            renderResults(currentData.data.logged_time_details, filterText);
         }
 
         function createMetricCard(label, value, color) {
