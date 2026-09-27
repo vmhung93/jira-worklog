@@ -1,3 +1,3 @@
 # Agent Memory Index
 
-- [Project Context](project_context.md) — Post-review state (2026-04-01): all 7 issues resolved; stable patterns and what not to re-flag
+- [Project Context](project_context.md) — Review state as of 2026-09-27: resolved items, intentional choices not to re-flag, XSS/timezone fixes, remaining low-priority items

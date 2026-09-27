@@ -63,6 +63,20 @@ curl -X POST http://localhost:8000/api/logged-time \
 /api/logged-time      → POST query Jira worklogs
 ```
 
+- **`app/routers/api.py`** - Route handlers; `/logged-time` aggregates worklogs (filtered to the caller's accountId and the date range) into:
+  ```json
+  {
+    "logged_time_details": {
+      "YYYY-MM-DD": {
+        "time_spent_seconds": 0,
+        "details": [{"issue", "summary", "date", "start_time", "end_time", "time_spent_hours"}]
+      }
+    },
+    "total_logged_hours": 0.0
+  }
+  ```
+  Only days with logs appear as keys; `details` sorted by `start_time` (`HH:MM` string). The frontend depends on this shape.
+
 ### Service Layer
 
 - **`app/service/jira_service.py`** - `JiraService` class with Jira API methods:
@@ -84,11 +98,14 @@ curl -X POST http://localhost:8000/api/logged-time \
   - Dashboard with utilization metrics vs 8h/day target
   - Client-side ticket filter: filters the fetched worklog rows by issue key (full key or number substring, case-insensitive), shows a live sum of matched hours; no backend involvement
   - Filter input and matched-hours box are rebuilt as skeleton-loading placeholders during sync (`fetchLogs()`), same treatment as the metrics/results panels, and are hidden entirely if the sync fails
-  - Summary | Chart toggle in the dashboard header swaps the metric cards for a per-day bar chart (Chart.js 4, pinned via jsDelivr CDN); chosen view persisted in localStorage (`jira_dashboard_view`)
+  - Summary | Chart toggle in the dashboard header swaps the metric cards for a per-day bar chart (Chart.js 4.5.1, pinned via cdnjs `chart.umd.js`); chosen view persisted in localStorage (`jira_dashboard_view`)
   - Chart series built client-side by `buildDailySeries()` from each day's `time_spent_seconds`: every weekday in range (0h days shown as a gray stub) plus weekend days that have logs; dates walked in UTC to avoid timezone day-shifts
   - Bars green ≥ 8h / amber < 8h with a solid 8h target line; chart always shows total hours (ignores ticket filter); clicking a bar scrolls to that day's card (`#day-YYYY-MM-DD`)
   - Chart renders lazily: if data arrives while the chart view is hidden, it is drawn on first toggle (a canvas in a hidden container measures 0px wide)
   - API URL: `https://jira-worklog-api.onrender.com/api` (hardcoded)
+  - Constants/state at the top of the `<script>`: `DAILY_TARGET_HOURS`, localStorage keys (`jira_credentials`, `jira_start_date`, `jira_dashboard_view`), and `currentData = { data, startDate, endDate, series }`. Some older code still hardcodes `8` instead of `DAILY_TARGET_HOURS`
+  - Date helpers: `toUTC()` + `getUTCDay()` for walking/weekday checks on `YYYY-MM-DD` strings (used by `getWorkingDays()` and `buildDailySeries()`); `toLocalISODate()` for "today" in the user's timezone. Never use `new Date('YYYY-MM-DD')` + `getDay()` or `toISOString()` for local dates — both shift a day depending on timezone
+  - Any Jira/API text placed in an `innerHTML` template must go through `escapeHtml()` (issue keys in URLs through `encodeURIComponent`)
 
 ## Environment Variables
 

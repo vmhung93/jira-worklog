@@ -13,12 +13,19 @@ You are an elite code quality engineer with deep expertise in Python, FastAPI, P
 
 You are operating within a FastAPI web application (Jira Worklog Extractor) with the following stack:
 - **Backend:** FastAPI + Uvicorn, Python, Pydantic v2
-- **Frontend:** Vanilla HTML/JS with Tailwind CSS
+- **HTTP Client:** httpx (async)
+- **Frontend:** Vanilla HTML/JS with Tailwind CSS (CDN) and Chart.js 4 (cdnjs), single file, no build step
 - **Package Manager:** uv
-- **Deployment:** Docker (multi-stage, Alpine-based)
-- **Key files:** `app/main.py`, `app/service/jira_service.py`, `app/schemas/log_request.py`, `static/index.html`
+- **Deployment:** Docker (multi-stage, Alpine-based); API on Render, frontend calls a hardcoded `onrender.com` URL
+- **Key files:** `app/main.py`, `app/routers/api.py`, `app/service/jira_service.py`, `app/schemas/log_request.py`, `static/index.html`
+- **No test suite.** Verify frontend logic by extracting pure functions and running them with `node` (use `TZ=America/New_York` for date code, since the maintainer is in US Eastern time)
 
-Always align suggestions with these technologies and the project's established patterns.
+Always align suggestions with these technologies and the project's established patterns. Read `.claude/CLAUDE.md` for the current architecture and API response shape before reviewing.
+
+### Project-specific hotspots
+- **Frontend dates:** `new Date('YYYY-MM-DD')` parses as UTC midnight, so `getDay()`/`setDate()` read the previous local day west of UTC, and `toISOString().slice(0,10)` gives tomorrow's date in the evening. Use the existing `toUTC()` + `getUTCDay()` and `toLocalISODate()` helpers.
+- **`innerHTML` with Jira data:** issue summaries and API error text come from outside the app, and the page keeps the Jira API token in localStorage. Such values must go through `escapeHtml()`. Flag any unescaped interpolation as High severity.
+- **Frontend/backend contract:** the frontend reads `logged_time_details[date].time_spent_seconds`, `.details[]`, and `total_logged_hours`. Flag backend changes that alter this shape as breaking.
 
 ## Your Review Process
 

@@ -1,7 +1,7 @@
 # Jira Worklog Extractor
 
 ## Overview
-Jira Worklog Extractor is a FastAPI web application that retrieves and displays the time logged in Jira within a specified date range. It fetches issues assigned to the current user, extracts worklogs, and displays them in a browser-based dashboard for tracking utilization.
+Jira Worklog Extractor is a FastAPI web application that retrieves and displays the time logged in Jira within a specified date range. It finds issues where the current user logged work, extracts that user's worklogs, and displays them in a browser-based dashboard for tracking utilization.
 
 ## Features
 - Fetches Jira issues within the given date range (max 45 days apart).
@@ -9,10 +9,11 @@ Jira Worklog Extractor is a FastAPI web application that retrieves and displays 
 - Calculates and displays logged time in hours, with a per-day breakdown.
 - Filter results by ticket number (full key or number only) directly in the dashboard, with a live sum of matching logged hours.
 - Displays a summary of total logged hours and utilization against an 8h/day target.
+- Summary | Chart toggle: a per-day bar chart of logged hours (green ≥ 8h, amber < 8h, with an 8h target line); click a bar to jump to that day's entries.
 
 ## Prerequisites
-Before running the script, ensure you have:
-- Python installed (>= 3.7 recommended).
+Before running the app, ensure you have:
+- Python installed (see `.python-version` / `pyproject.toml` for the required version).
 - [uv](https://docs.astral.sh/uv/) installed (`pip install uv` or see the official docs).
 - Access to Jira API with the necessary permissions.
 
@@ -52,11 +53,11 @@ To build the Docker image for this application and push it to Docker Hub, follow
    ```
 
 ## Error Handling
-- The script will print a message if no logged time is found for the given date range.
+- If a sync fails (bad credentials, invalid date range, Jira unreachable), the dashboard shows the error with a **Try Again** button.
 - Ensure API credentials and network access to Jira are properly configured.
 
 ## License
 This project is licensed under the MIT License.
 
 ## Contributions
-Feel free to open issues or submit pull requests to improve the script.
+Feel free to open issues or submit pull requests to improve the project.

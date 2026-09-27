@@ -173,6 +173,30 @@
         let dailyChart = null;
         let chartNeedsRender = false;
 
+        const DAY_MS = 24 * 60 * 60 * 1000;
+
+        // Escapes text from Jira / the API before it goes into an innerHTML template
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 'YYYY-MM-DD' -> UTC midnight timestamp; pair with getUTCDay() so the local timezone never shifts a day
+        function toUTC(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            return Date.UTC(y, m - 1, d);
+        }
+
+        // Local calendar date as 'YYYY-MM-DD' (toISOString() would give the UTC date)
+        function toLocalISODate(d) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             // 1. Initialize dates first so inputs have values before fetchLogs runs
             setInitialDates();
@@ -196,7 +220,7 @@
             const savedStartDate = localStorage.getItem(START_DATE_KEY);
             
             // End Date: Always reset to today's date
-            document.getElementById('endDate').value = today.toISOString().slice(0, 10);
+            document.getElementById('endDate').value = toLocalISODate(today);
 
              // Start Date: Load from storage if it exists, otherwise default to 1 month ago
             if (savedStartDate) {
@@ -204,7 +228,7 @@
             } else {
                 const oneMonthAgo = new Date();
                 oneMonthAgo.setMonth(today.getMonth() - 1);
-                document.getElementById('startDate').value = oneMonthAgo.toISOString().slice(0, 10);
+                document.getElementById('startDate').value = toLocalISODate(oneMonthAgo);
             }
         }
 
@@ -314,7 +338,7 @@
                 resultsDiv.innerHTML = `
                     <div class="bg-red-50 text-red-700 p-8 rounded-3xl border border-red-100 text-center shadow-sm">
                         <p class="font-bold text-lg mb-1">Sync Failed</p>
-                        <p class="text-sm opacity-80 uppercase tracking-tight font-bold mb-4">${finalMessage}</p>
+                        <p class="text-sm opacity-80 uppercase tracking-tight font-bold mb-4">${escapeHtml(finalMessage)}</p>
                         <button onclick="fetchLogs()" class="bg-red-600 text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-red-700 transition-colors">
                             Try Again
                         </button>
@@ -337,11 +361,9 @@
 
         function getWorkingDays(start, end) {
             let count = 0;
-            let cur = new Date(start);
-            const stop = new Date(end);
-            while (cur <= stop) {
-                if (cur.getDay() !== 0 && cur.getDay() !== 6) count++;
-                cur.setDate(cur.getDate() + 1);
+            for (let t = toUTC(start); t <= toUTC(end); t += DAY_MS) {
+                const dayOfWeek = new Date(t).getUTCDay();
+                if (dayOfWeek !== 0 && dayOfWeek !== 6) count++;
             }
             return count;
         }
@@ -411,15 +433,15 @@
                                 ${rows.map(log => `
                                     <tr class="hover:bg-blue-50/30 transition-colors group">
                                         <td class="px-8 py-4 text-slate-400 font-medium whitespace-nowrap">
-                                            ${log.start_time} – ${log.end_time}
+                                            ${escapeHtml(log.start_time)} – ${escapeHtml(log.end_time)}
                                         </td>
                                         <td class="px-8 py-4 whitespace-nowrap">
-                                            <a href="${credentials.jira_domain}/browse/${log.issue}" target="_blank"
+                                            <a href="${escapeHtml(credentials.jira_domain)}/browse/${encodeURIComponent(log.issue)}" target="_blank"
                                             class="bg-blue-50 text-blue-700 px-3 py-1 rounded-md font-bold text-xs hover:bg-blue-600 hover:text-white transition-all block w-fit">
-                                                ${log.issue}
+                                                ${escapeHtml(log.issue)}
                                             </a>
                                         </td>
-                                        <td class="px-8 py-4 text-slate-600 font-medium truncate">${log.summary}</td>
+                                        <td class="px-8 py-4 text-slate-600 font-medium truncate">${escapeHtml(log.summary)}</td>
                                         <td class="px-8 py-4 text-right font-bold text-slate-900">${log.time_spent_hours}h</td>
                                     </tr>
                                 `).join('')}
@@ -461,8 +483,6 @@
         // Every weekday in [start, end] (0h if nothing logged), plus weekend days that have logs.
         // Walks dates in UTC so the local timezone can never shift a day.
         function buildDailySeries(logged_time_details, start, end) {
-            const toUTC = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-            const DAY_MS = 24 * 60 * 60 * 1000;
             const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
             const series = [];
 
