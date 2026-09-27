@@ -84,6 +84,10 @@ curl -X POST http://localhost:8000/api/logged-time \
   - Dashboard with utilization metrics vs 8h/day target
   - Client-side ticket filter: filters the fetched worklog rows by issue key (full key or number substring, case-insensitive), shows a live sum of matched hours; no backend involvement
   - Filter input and matched-hours box are rebuilt as skeleton-loading placeholders during sync (`fetchLogs()`), same treatment as the metrics/results panels, and are hidden entirely if the sync fails
+  - Summary | Chart toggle in the dashboard header swaps the metric cards for a per-day bar chart (Chart.js 4, pinned via jsDelivr CDN); chosen view persisted in localStorage (`jira_dashboard_view`)
+  - Chart series built client-side by `buildDailySeries()` from each day's `time_spent_seconds`: every weekday in range (0h days shown as a gray stub) plus weekend days that have logs; dates walked in UTC to avoid timezone day-shifts
+  - Bars green ≥ 8h / amber < 8h with a solid 8h target line; chart always shows total hours (ignores ticket filter); clicking a bar scrolls to that day's card (`#day-YYYY-MM-DD`)
+  - Chart renders lazily: if data arrives while the chart view is hidden, it is drawn on first toggle (a canvas in a hidden container measures 0px wide)
   - API URL: `https://jira-worklog-api.onrender.com/api` (hardcoded)
 
 ## Environment Variables

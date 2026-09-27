@@ -7,6 +7,7 @@
     <title>Jira Worklog</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%2360a5fa%22/></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
@@ -94,7 +95,7 @@
         </div>
     </aside>
 
-    <main class="ml-80 flex-1 flex flex-col min-h-screen">
+    <main class="ml-80 flex-1 min-w-0 flex flex-col min-h-screen">
 
         <div id="hero-state" class="flex-1 hero-bg flex items-center justify-center p-12">
             <div class="max-w-2xl text-center space-y-6">
@@ -132,9 +133,27 @@
                     <h2 class="text-3xl font-black text-slate-800">Insights Overview</h2>
                     <p class="text-slate-500 font-medium">Your activity across the selected timeframe.</p>
                 </div>
+                <div id="viewToggle" class="flex bg-slate-200/70 p-1 rounded-xl">
+                    <button data-view="summary" onclick="setView('summary')"
+                        class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Summary</button>
+                    <button data-view="chart" onclick="setView('chart')"
+                        class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Chart</button>
+                </div>
             </header>
 
             <div id="metrics" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10"></div>
+
+            <div id="chartView" class="hidden bg-white p-6 rounded-3xl border border-slate-200 shadow-sm mb-10">
+                <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Logged hours per day</p>
+                    <div class="flex items-center gap-4 text-xs font-bold text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-green-500"></span>≥ 8h ✓</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>&lt; 8h ⚠️</span>
+                        <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-slate-500"></span>8h target</span>
+                    </div>
+                </div>
+                <div id="chartBody" class="h-72 relative"></div>
+            </div>
 
             <div id="filterControls" class="flex items-center gap-4 mb-6"></div>
 
@@ -146,17 +165,27 @@
         const CREDENTIALS_KEY = 'jira_credentials';
         const START_DATE_KEY = 'jira_start_date';
         const API_URL = 'https://jira-worklog-api.onrender.com/api';
+        const VIEW_KEY = 'jira_dashboard_view';
+        const DAILY_TARGET_HOURS = 8;
 
         let currentData = null;
+        let currentView = 'summary';
+        let dailyChart = null;
+        let chartNeedsRender = false;
 
         document.addEventListener('DOMContentLoaded', () => {
             // 1. Initialize dates first so inputs have values before fetchLogs runs
             setInitialDates();
 
-            // 2. Then check credentials (which triggers fetchLogs)
+            // 2. Restore the last dashboard view (Summary / Chart)
+            let savedView = null;
+            try { savedView = localStorage.getItem(VIEW_KEY); } catch (e) { }
+            setView(savedView === 'chart' ? 'chart' : 'summary');
+
+            // 3. Then check credentials (which triggers fetchLogs)
             checkCredentials();
 
-            // 3. Save start date to local storage whenever it changes
+            // 4. Save start date to local storage whenever it changes
             document.getElementById('startDate').addEventListener('change', (e) => {
                 localStorage.setItem(START_DATE_KEY, e.target.value);
             });
@@ -230,6 +259,9 @@
                 <div class="flex-1 h-12 skeleton rounded-xl"></div>
                 <div class="w-40 h-12 skeleton rounded-xl"></div>
             `;
+            destroyChart();
+            chartNeedsRender = false;
+            document.getElementById('chartBody').innerHTML = '<div class="w-full h-full skeleton rounded-2xl"></div>';
 
             const credentials = JSON.parse(localStorage.getItem(CREDENTIALS_KEY));
             const startDate = document.getElementById('startDate').value;
@@ -263,7 +295,10 @@
                     throw new Error(errorMsg);
                 }
 
-                currentData = { data, startDate, endDate };
+                currentData = {
+                    data, startDate, endDate,
+                    series: buildDailySeries(data.logged_time_details, startDate, endDate)
+                };
                 renderFilterControls();
                 displayDashboard(data, startDate, endDate);
 
@@ -275,6 +310,7 @@
 
                 metricsDiv.innerHTML = ''; // Clear skeletons
                 filterControls.innerHTML = ''; // Hide filter, nothing to filter on a failed sync
+                document.getElementById('chartBody').innerHTML = '<p class="h-full flex items-center justify-center text-sm font-bold text-slate-400">No data to chart — the last sync failed.</p>';
                 resultsDiv.innerHTML = `
                     <div class="bg-red-50 text-red-700 p-8 rounded-3xl border border-red-100 text-center shadow-sm">
                         <p class="font-bold text-lg mb-1">Sync Failed</p>
@@ -324,6 +360,10 @@
                 ${createMetricCard('Working Days', workingDays, 'slate')}
             `;
 
+            // Draw now if visible; a canvas inside a display:none parent measures 0px wide
+            chartNeedsRender = true;
+            if (currentView === 'chart') renderChart(currentData.series);
+
             renderResults(logged_time_details, document.getElementById('ticketFilter').value);
         }
 
@@ -348,6 +388,7 @@
                 const isUnder = hours < 8;
 
                 const dayCard = document.createElement('div');
+                dayCard.id = `day-${date}`;
                 dayCard.className = "bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden transition-all hover:shadow-md";
                 dayCard.innerHTML = `
                     <div class="px-8 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
@@ -396,6 +437,172 @@
             if (!currentData) return;
             const filterText = document.getElementById('ticketFilter').value;
             renderResults(currentData.data.logged_time_details, filterText);
+        }
+
+        function setView(view) {
+            currentView = view;
+            document.getElementById('metrics').classList.toggle('hidden', view !== 'summary');
+            document.getElementById('chartView').classList.toggle('hidden', view !== 'chart');
+
+            document.querySelectorAll('#viewToggle button').forEach(btn => {
+                const active = btn.dataset.view === view;
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('text-slate-800', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.classList.toggle('text-slate-500', !active);
+                btn.classList.toggle('hover:text-slate-700', !active);
+            });
+
+            try { localStorage.setItem(VIEW_KEY, view); } catch (e) { }
+
+            if (view === 'chart' && chartNeedsRender && currentData) renderChart(currentData.series);
+        }
+
+        // Every weekday in [start, end] (0h if nothing logged), plus weekend days that have logs.
+        // Walks dates in UTC so the local timezone can never shift a day.
+        function buildDailySeries(logged_time_details, start, end) {
+            const toUTC = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+            const DAY_MS = 24 * 60 * 60 * 1000;
+            const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const series = [];
+
+            for (let t = toUTC(start); t <= toUTC(end); t += DAY_MS) {
+                const d = new Date(t);
+                const date = d.toISOString().slice(0, 10);
+                const dayOfWeek = d.getUTCDay();
+                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                const dayData = logged_time_details[date];
+                const hours = dayData ? dayData.time_spent_seconds / 3600 : 0;
+
+                if (isWeekend && hours === 0) continue;
+
+                series.push({
+                    date,
+                    label: `${weekdays[dayOfWeek]} ${date.slice(5, 7)}/${date.slice(8, 10)}`,
+                    hours,
+                    isWeekend
+                });
+            }
+            return series;
+        }
+
+        function destroyChart() {
+            if (dailyChart) {
+                dailyChart.destroy();
+                dailyChart = null;
+            }
+        }
+
+        // Draws a solid horizontal line at the daily target
+        const targetLinePlugin = {
+            id: 'targetLine',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea, scales } = chart;
+                const y = scales.y.getPixelForValue(DAILY_TARGET_HOURS);
+                ctx.save();
+                ctx.strokeStyle = '#64748b'; // slate-500
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(chartArea.left, y);
+                ctx.lineTo(chartArea.right, y);
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+
+        function renderChart(series) {
+            const chartBody = document.getElementById('chartBody');
+            destroyChart();
+            chartNeedsRender = false;
+
+            if (typeof Chart === 'undefined') {
+                chartBody.innerHTML = '<p class="h-full flex items-center justify-center text-sm font-bold text-slate-400">Chart library failed to load.</p>';
+                return;
+            }
+            if (series.length === 0) {
+                chartBody.innerHTML = '<p class="h-full flex items-center justify-center text-sm font-bold text-slate-400">No working days in the selected range.</p>';
+                return;
+            }
+
+            chartBody.innerHTML = '<canvas id="dailyChart"></canvas>';
+
+            const EMPTY_STUB_HOURS = 0.15; // keeps 0h weekdays visible as a short gray stub
+            const colorFor = (h) => h === 0 ? '#cbd5e1' : h >= DAILY_TARGET_HOURS ? '#22c55e' : '#f59e0b';
+            const hoverColorFor = (h) => h === 0 ? '#94a3b8' : h >= DAILY_TARGET_HOURS ? '#16a34a' : '#d97706';
+            const maxHours = Math.max(...series.map(s => s.hours));
+
+            dailyChart = new Chart(document.getElementById('dailyChart'), {
+                type: 'bar',
+                data: {
+                    labels: series.map(s => s.label),
+                    datasets: [{
+                        data: series.map(s => s.hours === 0 ? EMPTY_STUB_HOURS : s.hours),
+                        backgroundColor: series.map(s => colorFor(s.hours)),
+                        hoverBackgroundColor: series.map(s => hoverColorFor(s.hours)),
+                        maxBarThickness: 24,
+                        borderRadius: 4,
+                        borderSkipped: 'start'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 300 },
+                    // Hover anywhere in a day's column, so short/0h bars are still easy to target
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            displayColors: false,
+                            callbacks: {
+                                title: (items) => {
+                                    const s = series[items[0].dataIndex];
+                                    return `${s.label.slice(0, 3)}, ${s.date}`;
+                                },
+                                label: (item) => {
+                                    const h = series[item.dataIndex].hours;
+                                    const status = h >= DAILY_TARGET_HOURS
+                                        ? '✓ on target'
+                                        : `⚠️ ${(DAILY_TARGET_HOURS - h).toFixed(2)}h short`;
+                                    return [`${h.toFixed(2)} hours`, status];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { family: 'Inter', size: 10, weight: '600' },
+                                color: (ctx) => series[ctx.index]?.isWeekend ? '#cbd5e1' : '#64748b',
+                                maxRotation: 0,
+                                autoSkipPadding: 12
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: Math.max(10, Math.ceil(maxHours)),
+                            border: { display: false },
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Inter', size: 10, weight: '600' },
+                                color: '#94a3b8',
+                                callback: (v) => `${v}h`
+                            }
+                        }
+                    },
+                    onHover: (evt, elements) => {
+                        const s = elements.length ? series[elements[0].index] : null;
+                        evt.native.target.style.cursor = s && s.hours > 0 ? 'pointer' : 'default';
+                    },
+                    onClick: (evt, elements) => {
+                        if (!elements.length) return;
+                        const card = document.getElementById(`day-${series[elements[0].index].date}`);
+                        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                },
+                plugins: [targetLinePlugin]
+            });
         }
 
         function createMetricCard(label, value, color) {
