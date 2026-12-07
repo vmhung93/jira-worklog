@@ -8,10 +8,249 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%2360a5fa%22/></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.js"></script>
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
+        }
+
+        .flatpickr-calendar::before,
+        .flatpickr-calendar::after {
+            display: none !important;
+        }
+
+        .flatpickr-calendar {
+            font-family: 'Inter', sans-serif;
+            box-sizing: content-box !important;
+            width: 266px !important;
+            padding: 10px 12px !important;
+            margin-top: 4px;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+        }
+
+        .flatpickr-innerContainer,
+        .flatpickr-rContainer,
+        .flatpickr-weekdays,
+        .flatpickr-weekdaycontainer,
+        .flatpickr-days,
+        .dayContainer {
+            width: 266px !important;
+            min-width: 266px !important;
+            max-width: 266px !important;
+        }
+
+        .flatpickr-months {
+            position: relative;
+            height: 32px;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .flatpickr-months .flatpickr-month {
+            height: 32px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        .flatpickr-current-month {
+            padding: 0;
+            height: 32px;
+            line-height: 32px;
+            font-size: 0.9375rem;
+            color: #1e293b;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .flatpickr-current-month .cur-month {
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .flatpickr-current-month .numInputWrapper {
+            width: 4.5rem;
+            height: 28px;
+            border-radius: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            transition: background-color 150ms ease;
+        }
+
+        .flatpickr-current-month .numInputWrapper:hover {
+            background: #f1f5f9;
+        }
+
+        .flatpickr-current-month input.cur-year {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            color: #1e293b;
+            height: 28px;
+            line-height: 28px;
+            padding: 0 20px 0 8px;
+            border-radius: 0.5rem;
+            background: transparent;
+            -moz-appearance: textfield;
+        }
+
+        .flatpickr-current-month input.cur-year::-webkit-inner-spin-button,
+        .flatpickr-current-month input.cur-year::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .flatpickr-current-month input.cur-year:focus {
+            outline: none;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowUp,
+        .flatpickr-current-month .numInputWrapper span.arrowDown {
+            position: absolute;
+            right: 2px;
+            width: 16px;
+            height: 14px;
+            padding: 0;
+            border: none;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.55;
+            cursor: pointer;
+            border-radius: 0.25rem;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowUp {
+            top: 0;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowDown {
+            bottom: 0;
+            top: auto;
+        }
+
+        .flatpickr-current-month .numInputWrapper:hover span.arrowUp,
+        .flatpickr-current-month .numInputWrapper:hover span.arrowDown {
+            opacity: 1;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowUp:hover,
+        .flatpickr-current-month .numInputWrapper span.arrowDown:hover {
+            background: #e2e8f0;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowUp::after {
+            content: "";
+            position: static;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-bottom: 4px solid #475569;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowDown::after {
+            content: "";
+            position: static;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 4px solid #475569;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowUp:hover::after {
+            border-bottom-color: #2563eb;
+        }
+
+        .flatpickr-current-month .numInputWrapper span.arrowDown:hover::after {
+            border-top-color: #2563eb;
+        }
+
+        .flatpickr-months .flatpickr-prev-month,
+        .flatpickr-months .flatpickr-next-month {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 28px;
+            width: 28px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            color: #64748b;
+            fill: #64748b;
+        }
+
+        .flatpickr-months .flatpickr-prev-month:hover,
+        .flatpickr-months .flatpickr-next-month:hover {
+            background: #f1f5f9;
+        }
+
+        .flatpickr-months .flatpickr-prev-month:hover svg,
+        .flatpickr-months .flatpickr-next-month:hover svg {
+            fill: #2563eb;
+        }
+
+        .flatpickr-weekdays {
+            height: 24px;
+        }
+
+        span.flatpickr-weekday {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            width: 38px;
+            flex: 0 0 38px;
+        }
+
+        .flatpickr-day {
+            box-sizing: border-box;
+            width: 34px;
+            max-width: 34px;
+            flex-basis: 34px;
+            height: 28px;
+            line-height: 26px;
+            margin: 1px 2px;
+            font-size: 13px;
+            border-radius: 0.5rem;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        .flatpickr-day:hover {
+            background: #eff6ff;
+            border-color: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .flatpickr-day.today {
+            border-color: #93c5fd;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        .flatpickr-day.selected,
+        .flatpickr-day.selected:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .flatpickr-day.prevMonthDay,
+        .flatpickr-day.nextMonthDay {
+            color: #cbd5e1;
         }
 
         .hero-bg {
@@ -53,38 +292,48 @@
                 <div>
                     <label class="block text-[11px] mb-1 text-slate-400 uppercase font-bold">Jira Domain</label>
                     <input type="text" id="jiraDomain" placeholder="your-org.atlassian.net"
-                        class="w-full bg-slate-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        class="w-full bg-slate-800 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                 </div>
                 <div>
                     <label class="block text-[11px] mb-1 text-slate-400 uppercase font-bold">Email</label>
                     <input type="email" id="email"
-                        class="w-full bg-slate-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        class="w-full bg-slate-800 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                 </div>
                 <div>
                     <label class="block text-[11px] mb-1 text-slate-400 uppercase font-bold">API Token</label>
                     <input type="password" id="apiToken"
-                        class="w-full bg-slate-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        class="w-full bg-slate-800 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
                 </div>
             </div>
             <button onclick="saveCredentials()"
-                class="w-full bg-blue-600 hover:bg-blue-500 active:scale-95 transition-all py-3 rounded-lg font-bold text-sm shadow-lg shadow-blue-900/20">Connect
+                class="w-full bg-blue-600 hover:bg-blue-500 active:scale-95 transition-all py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20">Connect
                 Account</button>
         </div>
 
         <div id="log-form-section" class="px-8 space-y-8 hidden">
             <div id="credentials-info"
-                class="text-xs text-blue-300 bg-blue-500/10 p-3 rounded-lg border border-blue-500/20"></div>
+                class="text-xs text-blue-300 bg-blue-500/10 p-3 rounded-xl border border-blue-500/20"></div>
 
             <div class="space-y-4">
                 <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Reports</h2>
                 <div class="space-y-3">
-                    <input type="date" id="startDate"
-                        class="w-full bg-slate-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    <input type="date" id="endDate"
-                        class="w-full bg-slate-800 border-none rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <div class="relative">
+                        <input type="text" id="startDate" placeholder="Start date (YYYY-MM-DD)" autocomplete="off"
+                            class="w-full bg-slate-800 border-none rounded-xl pl-3 pr-10 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <i data-lucide="calendar"
+                            class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                            aria-hidden="true"></i>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="endDate" placeholder="End date (YYYY-MM-DD)" autocomplete="off"
+                            class="w-full bg-slate-800 border-none rounded-xl pl-3 pr-10 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                        <i data-lucide="calendar"
+                            class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                            aria-hidden="true"></i>
+                    </div>
                 </div>
                 <button onclick="fetchLogs()"
-                    class="w-full bg-blue-600 hover:bg-blue-500 transition-all py-3 rounded-lg font-bold text-sm shadow-xl shadow-blue-900/40">Sync
+                    class="w-full bg-blue-600 hover:bg-blue-500 transition-all py-3 rounded-xl font-bold text-sm shadow-xl shadow-blue-900/40">Sync
                     Logs</button>
             </div>
 
@@ -133,11 +382,18 @@
                     <h2 class="text-3xl font-black text-slate-800">Insights Overview</h2>
                     <p class="text-slate-500 font-medium">Your activity across the selected timeframe.</p>
                 </div>
-                <div id="viewToggle" class="flex bg-slate-200/70 p-1 rounded-xl">
-                    <button data-view="summary" onclick="setView('summary')"
-                        class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Summary</button>
-                    <button data-view="chart" onclick="setView('chart')"
-                        class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Chart</button>
+                <div class="flex items-center gap-3">
+                    <button id="openLogTimeBtn" type="button" onclick="openLogTimeModal()"
+                        class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-sm shadow-blue-600/20 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4" aria-hidden="true"></i>
+                        <span>Log Time</span>
+                    </button>
+                    <div id="viewToggle" class="flex bg-slate-200/70 p-1 rounded-xl">
+                        <button data-view="summary" onclick="setView('summary')"
+                            class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Summary</button>
+                        <button data-view="chart" onclick="setView('chart')"
+                            class="px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">Chart</button>
+                    </div>
                 </div>
             </header>
 
@@ -161,6 +417,82 @@
         </div>
     </main>
 
+    <div id="logTimeModal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"
+        role="dialog" aria-modal="true" aria-labelledby="logTimeModalTitle">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <h3 id="logTimeModalTitle" class="text-lg font-black text-slate-800">Log Time</h3>
+                <button type="button" onclick="closeLogTimeModal()" aria-label="Close dialog"
+                    class="text-slate-400 hover:text-slate-600 text-2xl leading-none font-bold px-1">&times;</button>
+            </div>
+            <form id="logTimeForm" onsubmit="submitWorklog(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="logIssueKey"
+                        class="block text-[11px] mb-1 text-slate-500 uppercase font-bold">Ticket ID</label>
+                    <input type="text" id="logIssueKey" autocomplete="off"
+                        placeholder="e.g. PROJ-123" required
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm uppercase focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="logStartDate"
+                            class="block text-[11px] mb-1 text-slate-500 uppercase font-bold">Start Date</label>
+                        <div class="relative">
+                            <input type="text" id="logStartDate" placeholder="YYYY-MM-DD" autocomplete="off" required
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            <i data-lucide="calendar"
+                                class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                                aria-hidden="true"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="logStartTime"
+                            class="block text-[11px] mb-1 text-slate-500 uppercase font-bold">Start Time</label>
+                        <input type="text" id="logStartTime" placeholder="HH:MM (e.g. 09:00)" inputmode="numeric"
+                            autocomplete="off" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="logDuration"
+                        class="block text-[11px] mb-1 text-slate-500 uppercase font-bold">Duration</label>
+                    <input type="text" id="logDuration" placeholder="e.g. 1h 30m, 45m, 1.5h" required
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    <p id="logDurationPreview" class="text-xs text-slate-400 mt-1.5 font-medium">
+                        Use Jira format (w, d, h, m) or decimal hours.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="logComment"
+                        class="block text-[11px] mb-1 text-slate-500 uppercase font-bold">Work Description</label>
+                    <textarea id="logComment" rows="3" placeholder="What did you work on? (optional)"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"></textarea>
+                </div>
+
+                <div id="logModalError"
+                    class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-xl px-4 py-3"></div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeLogTimeModal()"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button id="submitLogTimeBtn" type="submit"
+                        class="bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20 transition-all">
+                        Log Time
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast"
+        class="fixed bottom-6 right-6 z-50 hidden bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700 text-sm font-bold"></div>
+
     <script>
         const CREDENTIALS_KEY = 'jira_credentials';
         const START_DATE_KEY = 'jira_start_date';
@@ -172,8 +504,25 @@
         let currentView = 'summary';
         let dailyChart = null;
         let chartNeedsRender = false;
+        let toastTimer = null;
+        let startDatePicker = null;
+        let reportStartDatePicker = null;
+        let reportEndDatePicker = null;
+        const recentLoggedIssues = new Map();
+        const RECENT_ISSUE_TTL_MS = 60 * 1000;
+
+        function getRecentLoggedIssues() {
+            const now = Date.now();
+            for (const [key, ts] of recentLoggedIssues.entries()) {
+                if (now - ts > RECENT_ISSUE_TTL_MS) {
+                    recentLoggedIssues.delete(key);
+                }
+            }
+            return Array.from(recentLoggedIssues.keys());
+        }
 
         const DAY_MS = 24 * 60 * 60 * 1000;
+        const DURATION_UNIT_SECONDS = { w: 5 * 8 * 3600, d: 8 * 3600, h: 3600, m: 60 };
 
         // Escapes text from Jira / the API before it goes into an innerHTML template
         function escapeHtml(value) {
@@ -211,7 +560,51 @@
 
             // 4. Save start date to local storage whenever it changes
             document.getElementById('startDate').addEventListener('change', (e) => {
-                localStorage.setItem(START_DATE_KEY, e.target.value);
+                if (isValidISODate(e.target.value)) {
+                    localStorage.setItem(START_DATE_KEY, e.target.value);
+                }
+            });
+
+            // 5. Icons, Flatpickr date pickers, and Log Time modal interactions
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (typeof flatpickr !== 'undefined') {
+                const baseOpts = {
+                    dateFormat: 'Y-m-d',
+                    allowInput: true,
+                    disableMobile: true,
+                    monthSelectorType: 'static',
+                };
+                reportStartDatePicker = flatpickr('#startDate', {
+                    ...baseOpts,
+                    defaultDate: document.getElementById('startDate').value || undefined,
+                    onChange: (_, dateStr) => {
+                        if (isValidISODate(dateStr)) {
+                            localStorage.setItem(START_DATE_KEY, dateStr);
+                        }
+                    },
+                });
+                reportEndDatePicker = flatpickr('#endDate', {
+                    ...baseOpts,
+                    defaultDate: document.getElementById('endDate').value || undefined,
+                });
+                startDatePicker = flatpickr('#logStartDate', baseOpts);
+            }
+            document.getElementById('logDuration').addEventListener('input', updateDurationPreview);
+            document.getElementById('logTimeModal').addEventListener('click', (e) => {
+                if (e.target.id === 'logTimeModal') closeLogTimeModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const openPicker = [startDatePicker, reportStartDatePicker, reportEndDatePicker]
+                        .find(p => p && p.isOpen);
+                    if (openPicker) {
+                        openPicker.close();
+                        return;
+                    }
+                    if (!document.getElementById('logTimeModal').classList.contains('hidden')) {
+                        closeLogTimeModal();
+                    }
+                }
             });
         });
 
@@ -222,8 +615,8 @@
             // End Date: Always reset to today's date
             document.getElementById('endDate').value = toLocalISODate(today);
 
-             // Start Date: Load from storage if it exists, otherwise default to 1 month ago
-            if (savedStartDate) {
+             // Start Date: Load from storage if it exists and is valid, otherwise default to 1 month ago
+            if (savedStartDate && isValidISODate(savedStartDate)) {
                 document.getElementById('startDate').value = savedStartDate;
             } else {
                 const oneMonthAgo = new Date();
@@ -288,8 +681,8 @@
             document.getElementById('chartBody').innerHTML = '<div class="w-full h-full skeleton rounded-2xl"></div>';
 
             const credentials = JSON.parse(localStorage.getItem(CREDENTIALS_KEY));
-            const startDate = document.getElementById('startDate').value;
-            const endDate = document.getElementById('endDate').value;
+            const startDate = document.getElementById('startDate').value.trim();
+            const endDate = document.getElementById('endDate').value.trim();
 
             try {
                 const response = await fetch(`${API_URL}/logged-time`, {
@@ -300,7 +693,8 @@
                         email: credentials.email,
                         api_token: credentials.api_token,
                         start_date: startDate,
-                        end_date: endDate
+                        end_date: endDate,
+                        include_issues: getRecentLoggedIssues()
                     })
                 });
 
@@ -644,6 +1038,216 @@
         function logout() {
             localStorage.removeItem(CREDENTIALS_KEY);
             window.location.reload();
+        }
+
+        function parseDurationToSeconds(raw) {
+            const text = (raw || '').trim().toLowerCase();
+            if (!text) return null;
+
+            const tokenRe = /(\d+(?:\.\d+)?)\s*([wdhm])/y;
+            let pos = 0;
+            let totalSeconds = 0;
+            const seenUnits = new Set();
+
+            while (pos < text.length) {
+                while (pos < text.length && /\s/.test(text[pos])) pos++;
+                if (pos >= text.length) break;
+
+                tokenRe.lastIndex = pos;
+                const match = tokenRe.exec(text);
+                if (!match) return null;
+
+                const amount = Number(match[1]);
+                const unit = match[2];
+                if (!Number.isFinite(amount) || seenUnits.has(unit)) return null;
+                seenUnits.add(unit);
+
+                totalSeconds += amount * DURATION_UNIT_SECONDS[unit];
+                pos = tokenRe.lastIndex;
+            }
+
+            const seconds = Math.round(totalSeconds);
+            return seconds >= 60 ? seconds : null;
+        }
+
+        function isValidISODate(raw) {
+            const trimmed = (raw || '').trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
+            const [y, m, d] = trimmed.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+        }
+
+        function parseStartTime(raw) {
+            const match = (raw || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+            if (!match) return null;
+            return `${match[1].padStart(2, '0')}:${match[2]}`;
+        }
+
+        function formatLocalOffsetISO(dateStr, timeStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const [hh, mm] = timeStr.split(':').map(Number);
+            const localDate = new Date(y, m - 1, d, hh, mm, 0);
+            const offsetMin = -localDate.getTimezoneOffset();
+            const sign = offsetMin >= 0 ? '+' : '-';
+            const absMin = Math.abs(offsetMin);
+            const oh = String(Math.floor(absMin / 60)).padStart(2, '0');
+            const om = String(absMin % 60).padStart(2, '0');
+            const padHH = String(hh).padStart(2, '0');
+            const padMM = String(mm).padStart(2, '0');
+            return `${dateStr}T${padHH}:${padMM}:00${sign}${oh}:${om}`;
+        }
+
+        function openLogTimeModal() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const todayStr = toLocalISODate(now);
+            document.getElementById('logIssueKey').value = '';
+            if (startDatePicker) {
+                startDatePicker.setDate(todayStr, false);
+            } else {
+                document.getElementById('logStartDate').value = todayStr;
+            }
+            document.getElementById('logStartTime').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            document.getElementById('logDuration').value = '';
+            document.getElementById('logComment').value = '';
+
+            const errorBox = document.getElementById('logModalError');
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+
+            updateDurationPreview();
+
+            document.getElementById('logTimeModal').classList.remove('hidden');
+            document.getElementById('logIssueKey').focus();
+        }
+
+        function closeLogTimeModal() {
+            if (startDatePicker) startDatePicker.close();
+            document.getElementById('logTimeModal').classList.add('hidden');
+        }
+
+        function updateDurationPreview() {
+            const input = document.getElementById('logDuration').value;
+            const preview = document.getElementById('logDurationPreview');
+
+            if (!input.trim()) {
+                preview.textContent = 'Use Jira format (w, d, h, m) or decimal hours.';
+                preview.className = 'text-xs text-slate-400 mt-1.5 font-medium';
+                return;
+            }
+
+            const seconds = parseDurationToSeconds(input);
+            if (seconds === null) {
+                preview.textContent = "Invalid format — try e.g. '1h 30m', '45m', or '1.5h' (min 1m).";
+                preview.className = 'text-xs text-amber-600 mt-1.5 font-semibold';
+                return;
+            }
+
+            const hours = (seconds / 3600).toFixed(2);
+            const mins = Math.round(seconds / 60);
+            preview.textContent = `= ${hours}h (${mins}m)`;
+            preview.className = 'text-xs text-green-600 mt-1.5 font-semibold';
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        async function submitWorklog(event) {
+            event.preventDefault();
+
+            const errorBox = document.getElementById('logModalError');
+            const showModalError = (msg) => {
+                errorBox.textContent = msg;
+                errorBox.classList.remove('hidden');
+            };
+            errorBox.textContent = '';
+            errorBox.classList.add('hidden');
+
+            const issueKey = document.getElementById('logIssueKey').value.trim().toUpperCase();
+            const startDate = document.getElementById('logStartDate').value.trim();
+            const startTime = parseStartTime(document.getElementById('logStartTime').value);
+            const duration = document.getElementById('logDuration').value.trim();
+            const comment = document.getElementById('logComment').value.trim();
+
+            if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)) {
+                return showModalError('Invalid ticket ID format (expected e.g. PROJ-123).');
+            }
+            if (!isValidISODate(startDate)) {
+                return showModalError('Invalid start date (use YYYY-MM-DD).');
+            }
+            if (!startTime) {
+                return showModalError('Invalid start time (use 24h HH:MM, e.g. 09:00).');
+            }
+            if (parseDurationToSeconds(duration) === null) {
+                return showModalError("Invalid duration. Try '1h 30m', '45m', or '1.5h' (min 1m).");
+            }
+
+            const credentials = JSON.parse(localStorage.getItem(CREDENTIALS_KEY));
+            if (!credentials) {
+                return showModalError('Missing Jira credentials. Please reconnect your account.');
+            }
+
+            const submitBtn = document.getElementById('submitLogTimeBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging...';
+
+            try {
+                const response = await fetch(`${API_URL}/worklog`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jira_domain: credentials.jira_domain,
+                        email: credentials.email,
+                        api_token: credentials.api_token,
+                        issue_key: issueKey,
+                        started: formatLocalOffsetISO(startDate, startTime),
+                        duration,
+                        comment: comment || null
+                    })
+                });
+
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (e) { }
+
+                if (!response.ok) {
+                    let errorMsg = 'Failed to log time.';
+                    if (typeof data.detail === 'string') {
+                        errorMsg = data.detail;
+                    } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+                        errorMsg = data.detail[0].msg || 'Validation error';
+                    }
+                    throw new Error(errorMsg);
+                }
+
+                closeLogTimeModal();
+                const loggedIssue = data.issue || issueKey;
+                recentLoggedIssues.set(loggedIssue, Date.now());
+                const loggedDate = (data.started || '').slice(0, 10) || startDate;
+                const rangeStart = document.getElementById('startDate').value.trim();
+                const rangeEnd = document.getElementById('endDate').value.trim();
+                const outOfRange = (rangeStart && loggedDate < rangeStart) || (rangeEnd && loggedDate > rangeEnd);
+                const suffix = outOfRange ? ' (outside current date range)' : '';
+                showToast(`Logged ${data.time_spent_hours}h to ${loggedIssue}${suffix}`);
+                fetchLogs();
+            } catch (err) {
+                const msg = (err && typeof err.message === 'string')
+                    ? err.message
+                    : 'An unexpected error occurred while logging time.';
+                showModalError(msg);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Log Time';
+            }
         }
     </script>
 </body>

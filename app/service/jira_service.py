@@ -50,6 +50,28 @@ class JiraService:
             detail="Error fetching issues. Check your date range or JQL query.",
         )
 
+    async def get_issue(
+        self, jira_domain: str, email: str, api_token: str, issue_key: str
+    ) -> dict | None:
+        issue_url = f"{jira_domain}/rest/api/3/issue/{issue_key}"
+        params = {"fields": "summary"}
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                issue_url,
+                headers=self.headers,
+                auth=(email, api_token),
+                params=params,
+            )
+
+        if response.status_code == 200:
+            return response.json()
+        if response.status_code == 404:
+            return None
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=f"Error fetching issue {issue_key}.",
+        )
+
     async def get_worklogs(self, jira_domain: str, email: str, api_token: str, issue_key: str) -> list:
         worklog_url = f"{jira_domain}/rest/api/3/issue/{issue_key}/worklog"
         async with httpx.AsyncClient() as client:
@@ -63,6 +85,61 @@ class JiraService:
             status_code=response.status_code,
             detail=f"Error fetching worklogs for {issue_key}.",
         )
+
+    async def add_worklog(
+        self,
+        jira_domain: str,
+        email: str,
+        api_token: str,
+        issue_key: str,
+        started: str,
+        time_spent_seconds: int,
+        comment: str | None = None,
+    ) -> dict:
+        worklog_url = f"{jira_domain}/rest/api/3/issue/{issue_key}/worklog"
+        payload: dict = {
+            "started": started,
+            "timeSpentSeconds": time_spent_seconds,
+        }
+        if comment:
+            lines = [line for line in comment.splitlines() if line.strip()] or [comment]
+            payload["comment"] = {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [{"type": "text", "text": line}],
+                    }
+                    for line in lines
+                ],
+            }
+
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                worklog_url,
+                headers=self.headers,
+                auth=(email, api_token),
+                json=payload,
+            )
+
+        if response.status_code in (200, 201):
+            return response.json()
+
+        detail = f"Error adding worklog for {issue_key}."
+        try:
+            err_body = response.json()
+            messages: list[str] = []
+            if isinstance(err_body.get("errorMessages"), list):
+                messages.extend(str(m) for m in err_body["errorMessages"] if m)
+            if isinstance(err_body.get("errors"), dict):
+                messages.extend(str(v) for v in err_body["errors"].values() if v)
+            if messages:
+                detail = "; ".join(messages)
+        except Exception:
+            pass
+
+        raise HTTPException(status_code=response.status_code, detail=detail)
 
 
 # Define Dependencies

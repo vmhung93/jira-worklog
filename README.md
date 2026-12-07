@@ -10,6 +10,7 @@ Jira Worklog Extractor is a FastAPI web application that retrieves and displays 
 - Filter results by ticket number (full key or number only) directly in the dashboard, with a live sum of matching logged hours.
 - Displays a summary of total logged hours and utilization against an 8h/day target.
 - Summary | Chart toggle: a per-day bar chart of logged hours (green ≥ 8h, amber < 8h, with an 8h target line); click a bar to jump to that day's entries.
+- Log time directly to a Jira ticket from the dashboard (`Log Time` dialog with Ticket ID, start date/time, Jira/decimal duration parsing, and optional work description).
 
 ## Prerequisites
 Before running the app, ensure you have:
